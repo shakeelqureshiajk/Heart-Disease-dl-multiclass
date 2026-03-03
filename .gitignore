@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.dll
+*.egg-info/
+dist/
+build/
+
+# Virtual env
+.venv/
+venv/
+ENV/
+env/
+.Python
+
+# Environment variables (SECURITY: Never commit .env files)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+
+# Database (exclude backups only, keep predictions.db for demo)
+*.db.backup
+*.sqlite.backup
+predictions.db.backup
+data/backup/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
+training_log.txt
+
+# Streamlit
+.streamlit/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.pydevproject
+.settings/
+
+# Data processing
+/data/processed/*
+!/data/processed/.gitkeep
+
+# Reports backups
+/reports/backup/*
+!/reports/backup/.gitkeep
+
+# OS
+Thumbs.db
+.DS_Store
+**/.DS_Store
+
+# Cache
+.pytest_cache/
+.coverage
+htmlcov/
+*.pyc
