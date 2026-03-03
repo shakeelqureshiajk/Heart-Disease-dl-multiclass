@@ -11,7 +11,8 @@ A clinical decision support system using ensemble ML and deep neural networks on
 
 ## Quick Start
 
-**1. Clone & Setup:**
+### Option 1: Interactive Launcher (Recommended)
+
 ```bash
 git clone https://github.com/shakeelqureshiajk/heart-disease-dl-multiclass.git
 cd heart-disease-dl-multiclass
@@ -234,8 +235,24 @@ Not approved for clinical diagnosis. Consult healthcare professionals for medica
 Student ID: BC240221355  
 Virtual University of Pakistan
 
-**Email:**
-- Academic: bc240221355sah@vu.edu.pk
-- Personal: shakeelqureshiajk@gmail.com
+**For Issues:** Check [Troubleshooting](#-troubleshooting)  
+**Documentation:** This README + QUICKSTART.md + SRS Document.md
 
-**GitHub:** [shakeelqureshiajk/heart-disease-dl-multiclass](https://github.com/shakeelqureshiajk/heart-disease-dl-multiclass)
+---
+
+## [STATS] Project Stats
+
+**Timeline:** 4 months (Sep 2025 - Jan 2026)  
+**Code:** ~2,500 lines across 16 Python files  
+**Dataset:** 920 patients, 13 features, 3 classes  
+**Models:** 3 algorithms (LR, RF, NN)  
+**Best AUC:** 0.846 (Random Forest)  
+**Inference:** <100ms per prediction
+
+---
+
+**Last Updated:** January 20, 2026  
+**Version:** 2.0  
+**Status:** [OK] Production Ready
+
+**Made with dedication for improving heart disease detection through AI**
