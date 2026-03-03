@@ -63,7 +63,7 @@ def load_artifacts(model_dir: str | None = None, model_name: str = "random_fores
                 use_db = False
             else:
                 pre_path, model_path = result
-                logger.info(f"[OK] Loading from database: {model_name} (v{result})")
+                logger.info(f"[SUCCESS] Loading from database: {model_name} (v{result})")
                 pre = joblib.load(pre_path)
                 
                 if model_name == "ann" and not _KERAS_AVAILABLE:

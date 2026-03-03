@@ -53,7 +53,7 @@ def test_save_prediction():
         )
         
         if success:
-            print("  [OK] Prediction saved successfully")
+            print("  [SUCCESS] Prediction saved successfully")
             return True
         else:
             print("  [FAIL] Prediction save returned False")
@@ -73,7 +73,7 @@ def test_retrieve_predictions():
         df = get_predictions_df(limit=10)
         
         if df is not None and not df.empty:
-            print(f"  [OK] Retrieved {len(df)} predictions from database")
+            print(f"  [SUCCESS] Retrieved {len(df)} predictions from database")
             print(f"  Columns: {', '.join(df.columns.tolist())}")
             return True
         else:
@@ -98,7 +98,7 @@ def test_model_artifacts():
             count = result.scalar()
             
             if count > 0:
-                print(f"  [OK] Found {count} model artifacts in database")
+                print(f"  [SUCCESS] Found {count} model artifacts in database")
                 return True
             else:
                 print("  [NOTE] No model artifacts found (but schema is correct)")

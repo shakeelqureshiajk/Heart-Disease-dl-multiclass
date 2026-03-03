@@ -199,7 +199,7 @@ def save_prediction(engine, row: Dict[str, Any]) -> None:
             inputs_json=payload
         )
         if success:
-            st.success("[OK] Prediction saved to database")
+            st.success("Prediction saved to database")
         else:
             st.warning("[WARNING] Could not save to database, will use CSV fallback")
     except Exception as e:
@@ -404,7 +404,7 @@ with st.sidebar:
                     sample_dict[k] = None if pd.isna(v) else v
 
             st.session_state["form_values"] = sample_dict
-            st.success("[OK] Random sample patient loaded into form!")
+            st.success("Random sample patient loaded into form!")
             st.rerun()
         else:
             st.warning("Sample file not found.")

@@ -57,7 +57,7 @@ def get_engine():
         if is_local_db() and "sqlite" in DATABASE_URL:
             event.listen(Pool, "connect", _setup_sqlite_pragmas)
         
-        logger.info(f"[OK] Database engine created: {get_db_type()}")
+        logger.info(f"[SUCCESS] Database engine created: {get_db_type()}")
         return engine
     except Exception as e:
         logger.error(f"[ERROR] Failed to create database engine: {e}")
@@ -75,7 +75,7 @@ def test_connection() -> bool:
         engine = get_engine()
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-        logger.info("[OK] Database connection test passed")
+        logger.info("[SUCCESS] Database connection test passed")
         return True
     except Exception as e:
         logger.error(f"[ERROR] Connection test failed: {e}")
@@ -276,7 +276,7 @@ def create_normalized_tables():
             with engine.begin() as conn:
                 conn.exec_driver_sql(ddl)
         
-        logger.info(f"[OK] Normalized table schema created ({get_db_type()})")
+        logger.info(f"[SUCCESS] Normalized table schema created ({get_db_type()})")
     except Exception as e:
         logger.error(f"[ERROR] Failed to create database tables: {e}")
         raise
@@ -383,7 +383,7 @@ def save_prediction(
                 "created_at": timestamp
             })
         
-        logger.info(f"[OK] Prediction saved: {model} -> {risk} (patient_id: {patient_input_id})")
+        logger.info(f"[SUCCESS] Prediction saved: {model} -> {risk} (patient_id: {patient_input_id})")
         return True
     except Exception as e:
         logger.error(f"[ERROR] Failed to save prediction: {e}")
@@ -466,7 +466,7 @@ def save_model_artifacts(
                 "trained_at": datetime.now()
             })
         
-        logger.info(f"[OK] Model artifacts saved: {model_type} (version: {version})")
+        logger.info(f"[SUCCESS] Model artifacts saved: {model_type} (version: {version})")
         return version
     except Exception as e:
         logger.error(f"[ERROR] Failed to save model artifacts: {e}")
@@ -518,7 +518,7 @@ def get_predictions_df(limit: int = 100, include_inputs: bool = False) -> Option
             logger.info("No predictions found in database")
             return pd.DataFrame()
 
-        logger.info(f"[OK] Fetched {len(df)} predictions")
+        logger.info(f"[SUCCESS] Fetched {len(df)} predictions")
         return df
     except Exception as e:
         logger.error(f"[ERROR] Failed to fetch predictions: {e}")
@@ -585,7 +585,7 @@ def get_prediction_stats() -> Dict[str, Any]:
             else:
                 stats = {'total': 0, 'models': 0, 'risk_levels': 0}
         
-        logger.info(f"[OK] Prediction stats: {stats['total']} total")
+        logger.info(f"[SUCCESS] Prediction stats: {stats['total']} total")
         return stats
     except Exception as e:
         logger.error(f"[ERROR] Failed to get stats: {e}")

@@ -65,5 +65,5 @@ for model_name in models:
         print(f"  [ERROR] {e}\n")
 
 print("=" * 70)
-print("[OK] TESTING COMPLETE!")
+print("[SUCCESS] TESTING COMPLETE!")
 print("=" * 70)

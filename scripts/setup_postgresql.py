@@ -49,13 +49,13 @@ def setup_postgresql():
         print("   4. Run: pip install psycopg2-binary")
         return False
     
-    print("[OK] Connection successful!")
+    print("[SUCCESS] Connection successful!")
     
     # Step 2: Create Tables
     print_header("Step 2: Creating Database Tables")
     try:
         create_normalized_tables()
-        print("[OK] Tables created successfully!")
+        print("[SUCCESS] Tables created successfully!")
     except Exception as e:
         print(f"[ERROR] Error creating tables: {e}")
         return False
@@ -66,7 +66,7 @@ def setup_postgresql():
     all_exist = True
     for table in tables:
         exists = table_exists(table)
-        status = "[OK]" if exists else "[ERROR]"
+        status = "[SUCCESS]" if exists else "[ERROR]"
         print(f"   {status} {table}")
         if not exists:
             all_exist = False
@@ -97,7 +97,7 @@ def setup_postgresql():
     """)
     
     # Step 5: Next Steps
-    print_header("[OK] Setup Complete!")
+    print_header("[SUCCESS] Setup Complete!")
     print("""
     Next Steps:
     1. Run training script:

@@ -22,7 +22,7 @@ def test_imports():
             save_prediction,
             get_predictions_df,
         )
-        print("  [OK] All database modules imported successfully")
+        print("  [SUCCESS] All database modules imported successfully")
         return True
     except ImportError as e:
         print(f"  [FAIL] Import error: {e}")
@@ -42,7 +42,7 @@ def test_connection():
         # Try to connect
         with engine.connect() as conn:
             result = conn.execute(text("SELECT 1"))
-            print("  [OK] Connection successful")
+            print("  [SUCCESS] Connection successful")
         return True
     except Exception as e:
         print(f"  [FAIL] Connection failed: {e}")
@@ -67,7 +67,7 @@ def test_tables():
         all_exist = True
         for table in required_tables:
             exists = table_exists(table)
-            status = "[OK]" if exists else "[FAIL]"
+            status = "[SUCCESS]" if exists else "[FAIL]"
             print(f"  {status} {table}")
             all_exist = all_exist and exists
         

@@ -21,7 +21,7 @@ def print_header():
     print(f"{'='*60}{Colors.END}\n")
 
 def print_success(msg):
-    print(f"{Colors.GREEN}[OK] {msg}{Colors.END}")
+    print(f"{Colors.GREEN}[SUCCESS] {msg}{Colors.END}")
 
 def print_info(msg):
     print(f"{Colors.BLUE}[INFO] {msg}{Colors.END}")
