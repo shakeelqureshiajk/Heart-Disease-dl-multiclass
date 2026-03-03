@@ -5,32 +5,7 @@
 A comprehensive clinical decision support system that predicts heart disease risk (Low, Medium, High) using ensemble machine learning and deep neural networks.
 
 **Virtual University of Pakistan - Final Year Project**  
-**Student:** Shakeel Ahmed (BC240221355) | **Supervisor:** Laraib Sana | **Status:** [PRODUCTION READY]
-
----
-
-## Quick Navigation
-
-| Section | Description |
-|---------|-------------|
-| [Overview](#overview) | Project introduction and problem statement |
-| [Quick Start](#quick-start) | Get running in 5 minutes |
-| [Installation](#installation) | Detailed setup instructions |
-| **[GitHub Setup →](GITHUB_SETUP.md)** | **Complete guide for cloning from GitHub** |
-| [Dataset](#dataset) | Data information (920 patients, 4 hospitals) |
-| [Training](#training-models) | How to train the 3 models |
-| [Web App](#running-the-application) | Launch the Streamlit interface |
-| [Testing](#testing) | Verify everything works |
-| **[Testing Guide →](TESTING_GUIDE.md)** | **How to run test files** |
-| [Structure](#project-structure) | Project organization |
-| [Architecture](#technical-architecture) | System design and flow |
-| [Performance](#model-performance) | Model metrics and comparison |
-| [Database](#database-setup) | PostgreSQL configuration |
-| **[Path Framework →](docs/PATH_AND_PORTABILITY.md)** | **How paths work (for developers)** |
-| [API](#api-usage) | Python API for developers |
-| [Troubleshooting](#troubleshooting) | Common issues and solutions |
-
----
+**Student:** Shakeel Ahmed (BC240221355) | **Supervisor:** Laraib Sana 
 
 ## Overview
 
