@@ -174,27 +174,6 @@ heart-disease-dl-multiclass/
 
 ---
 
-## API Usage
-
-```python
-from src.hdp.inference import load_artifacts, predict_one
-
-# Load model
-artifacts = load_artifacts("random_forest")
-
-# Patient data
-patient = {
-    "age": 55, "sex": 1, "cp": 1, "trestbps": 130,
-    "chol": 245, "fbs": 0, "restecg": 1, "thalach": 120,
-    "exang": 0, "oldpeak": 0.5, "slope": 2, "ca": 0, "thal": 3
-}
-
-# Predict
-result = predict_one(patient, artifacts)
-print(f"Risk: {result['risk']}")
-print(f"Confidence: {result['probability']:.1%}")
-```
-
 
 ## Troubleshooting
 
@@ -222,37 +201,19 @@ Detrano, R., et al. (1989). International application of a new probability algor
 
 ---
 
-## License & Disclaimer
-
-**Research prototype for educational purposes only.**  
-Not approved for clinical diagnosis. Consult healthcare professionals for medical decisions.
-
----
-
 ## Contact
 
 **Shakeel Ahmed**  
 Student ID: BC240221355  
 Virtual University of Pakistan
 
-**For Issues:** Check [Troubleshooting](#-troubleshooting)  
-**Documentation:** This README + QUICKSTART.md + SRS Document.md
+**Email:**
+- Academic: bc240221355sah@vu.edu.pk
+- Personal: shakeelqureshiajk@gmail.com
 
----
+**GitHub:** [shakeelqureshiajk/heart-disease-dl-multiclass](https://github.com/shakeelqureshiajk/heart-disease-dl-multiclass)  
+*Repository is private. Please contact for access.*
 
-## [STATS] Project Stats
 
-**Timeline:** 4 months (Sep 2025 - Jan 2026)  
-**Code:** ~2,500 lines across 16 Python files  
-**Dataset:** 920 patients, 13 features, 3 classes  
-**Models:** 3 algorithms (LR, RF, NN)  
-**Best AUC:** 0.846 (Random Forest)  
-**Inference:** <100ms per prediction
 
----
-
-**Last Updated:** January 20, 2026  
-**Version:** 2.0  
-**Status:** [OK] Production Ready
-
-**Made with dedication for improving heart disease detection through AI**
+**Last Updated:** March, 2026  
