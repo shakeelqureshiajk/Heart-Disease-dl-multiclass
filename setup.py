@@ -31,9 +31,10 @@ def main():
     os.chdir(project_root)
     
     # Step 1: Check Python version
-    if sys.version_info < (3, 11):
-        print("\n✗ ERROR: Python 3.11+ required")
+    if sys.version_info < (3, 11) or sys.version_info >= (3, 13):
+        print("\n✗ ERROR: Python 3.11.x to 3.12.x required")
         print(f"  Current version: {sys.version}")
+        print("  Recommended: use Python 3.11 for best compatibility")
         sys.exit(1)
     print(f"✓ Python version: {sys.version.split()[0]}")
     
@@ -44,21 +45,57 @@ def main():
             sys.exit(1)
     else:
         print("\n✓ Virtual environment already exists")
+
+    # Validate the venv interpreter to avoid silent mismatches.
+    if sys.platform == "win32":
+        venv_python = venv_path / "Scripts" / "python.exe"
+    else:
+        venv_python = venv_path / "bin" / "python"
+
+    if not venv_python.exists():
+        print("\n✗ ERROR: Existing .venv is incomplete (python executable not found)")
+        print("  Delete .venv and run setup again")
+        sys.exit(1)
+
+    try:
+        venv_version_raw = subprocess.check_output(
+            [str(venv_python), "-c", "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"],
+            text=True,
+        ).strip()
+        venv_major, venv_minor = map(int, venv_version_raw.split("."))
+    except Exception:
+        print("\n✗ ERROR: Could not detect Python version from existing .venv")
+        print("  Delete .venv and run setup again")
+        sys.exit(1)
+
+    if (venv_major, venv_minor) < (3, 11) or (venv_major, venv_minor) >= (3, 13):
+        print(f"\n✗ ERROR: Existing .venv uses unsupported Python {venv_major}.{venv_minor}")
+        print("  Supported versions: 3.11.x to 3.12.x")
+        print("  Delete .venv and rerun using Python 3.11")
+        sys.exit(1)
+
+    current_major, current_minor = sys.version_info[:2]
+    if (venv_major, venv_minor) != (current_major, current_minor):
+        print(
+            f"\n✗ ERROR: Existing .venv uses Python {venv_major}.{venv_minor} "
+            f"but setup is running with Python {current_major}.{current_minor}"
+        )
+        print("  Delete .venv and rerun, e.g.: py -3.11 setup.py")
+        sys.exit(1)
+    print(f"✓ .venv Python version: {venv_major}.{venv_minor}")
     
     # Step 3: Determine pip path
     if sys.platform == "win32":
-        pip_cmd = str(venv_path / "Scripts" / "pip.exe")
         python_cmd = str(venv_path / "Scripts" / "python.exe")
     else:
-        pip_cmd = str(venv_path / "bin" / "pip")
         python_cmd = str(venv_path / "bin" / "python")
     
     # Step 4: Upgrade pip
-    if not run_command(f'"{pip_cmd}" install --upgrade pip', "Upgrading pip"):
+    if not run_command(f'"{python_cmd}" -m pip install --upgrade pip', "Upgrading pip"):
         sys.exit(1)
     
     # Step 5: Install requirements
-    if not run_command(f'"{pip_cmd}" install -r requirements.txt', "Installing dependencies"):
+    if not run_command(f'"{python_cmd}" -m pip install -r requirements.txt', "Installing dependencies"):
         sys.exit(1)
     
     # Step 6: Success message

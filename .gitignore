@@ -23,7 +23,9 @@ env/
 .env.production
 .env.development
 
-# Database (exclude backups only, keep predictions.db for demo)
+# Database
+prediction.db
+predictions.db
 *.db.backup
 *.sqlite.backup
 predictions.db.backup

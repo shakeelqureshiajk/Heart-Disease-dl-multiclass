@@ -16,7 +16,8 @@ A clinical decision support system using ensemble ML and deep neural networks on
 ```bash
 git clone https://github.com/shakeelqureshiajk/heart-disease-dl-multiclass.git
 cd heart-disease-dl-multiclass
-python setup.py  # Automated setup (venv + dependencies)
+py -3.11 setup.py  # Windows: use Python 3.11 explicitly
+# python3.11 setup.py  # Linux/Mac equivalent
 ```
 
 **2. Run:**
@@ -57,11 +58,12 @@ Open http://localhost:8501 in browser.
 
 ```bash
 # Automatic setup
-python setup.py
+py -3.11 setup.py  # Windows
+python3.11 setup.py  # Linux/Mac
 
 # Manual setup
-python -m venv .venv
-.venv\Scripts\Activate.ps1  # Windows
+py -3.11 -m venv .venv  # Windows
+.venv\Scripts\Activate.ps1  # Windows PowerShell
 source .venv/bin/activate   # Linux/Mac
 pip install -r requirements.txt
 ```
