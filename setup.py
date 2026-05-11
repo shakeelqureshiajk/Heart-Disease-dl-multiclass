@@ -18,7 +18,7 @@ def run_command(cmd, description):
         subprocess.run(cmd, shell=True, check=True)
         print(f"✓ {description} - SUCCESS")
         return True
-    except subprocess.CalledProcessError as e:
+    except subprocess.CalledProcessError:
         print(f"✗ {description} - FAILED")
         return False
 

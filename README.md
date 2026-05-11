@@ -110,6 +110,8 @@ python tests/test_risk_banding.py
 
 # Test database
 python scripts/database_tests/test_database_module.py
+
+python scripts/database_tests/test_database_predictions.py
 ```
 
 ---

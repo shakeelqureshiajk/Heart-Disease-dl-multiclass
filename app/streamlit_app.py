@@ -17,12 +17,19 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.hdp.config import DATABASE_URL
 from src.hdp.inference import load_artifacts, predict_one
+from app.ui_components import (
+    get_professional_theme,
+    render_risk_result_card,
+    render_form_field_group,
+    render_recommendation,
+    calculate_form_completion,
+    render_progress_bar,
+    render_clinical_rationale,
+    COLORS,
+)
+from app.pdf_generator import generate_pdf_report
 
 st.set_page_config(page_title="Heart Disease Prediction using DL", layout="wide")
-
-# ---------------------------
-# UI Constants and helpers
-# ---------------------------
 FEATURE_LABELS: Dict[str, str] = {
     "age": "Age (years)",
     "sex": "Sex",
@@ -56,7 +63,7 @@ FEATURE_HELP: Dict[str, str] = {
 }
 
 NUMERIC_RANGES: Dict[str, tuple] = {
-    "age": (18, 100),
+    "age": (0, 100),
     "trestbps": (70, 220),
     "chol": (100, 600),
     "thalach": (60, 220),
@@ -64,20 +71,29 @@ NUMERIC_RANGES: Dict[str, tuple] = {
     "ca": (0, 4),
 }
 
+PLACEHOLDER_EXAMPLES: Dict[str, str] = {
+    "age": "e.g., 35",
+    "trestbps": "e.g., 120",
+    "chol": "e.g., 200",
+    "thalach": "e.g., 150",
+    "oldpeak": "e.g., 1.0",
+    "ca": "e.g., 1",
+}
+
 DEFAULT_VALUES: Dict[str, Any] = {
-    "age": 55,
-    "sex": 1,
-    "cp": 1,
-    "trestbps": 130,
-    "chol": 245,
-    "fbs": 0,
-    "restecg": 1,
-    "thalach": 120,
-    "exang": 0,
-    "oldpeak": 0.5,
-    "slope": 2,
-    "ca": 0,
-    "thal": 3,
+    "age": None,
+    "sex": None,
+    "cp": None,
+    "trestbps": None,
+    "chol": None,
+    "fbs": None,
+    "restecg": None,
+    "thalach": None,
+    "exang": None,
+    "oldpeak": None,
+    "slope": None,
+    "ca": None,
+    "thal": None,
 }
 
 CATEGORICAL_OPTIONS: Dict[str, List[Dict[str, Any]]] = {
@@ -234,68 +250,8 @@ def fetch_recent_predictions(engine, limit: int = 50) -> pd.DataFrame:
 
 
 def set_theme() -> None:
-    st.markdown(
-        """
-        <style>
-        :root {
-            --bg: #f5f8fb;
-            --card: #ffffff;
-            --border: #e5e8ec;
-            --text: #1f2a3d;
-            --muted: #5f6b7a;
-        }
-        .main { background: var(--bg); }
-        .card {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-        }
-        .card-title { 
-            font-weight: 600; 
-            color: var(--text); 
-            margin-bottom: 8px; 
-            font-size: 1.1em;
-        }
-        .badge {
-            display: inline-block;
-            padding: 6px 12px;
-            border-radius: 999px;
-            color: #fff;
-            font-weight: 600;
-            letter-spacing: 0.2px;
-            font-size: 1.1em;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-
-
-def risk_badge(risk: str, probability: float) -> str:
-    color = RISK_COLORS.get(risk, "#6c757d")
-    return f"<span class='badge' style='background:{color}'>{risk} Risk ({probability:.1%} Confidence)</span>"
-
-
-def build_rationale(inputs: Dict[str, Any]) -> str:
-    reasons: List[str] = []
-    if inputs.get("chol", 0) > 240:
-        reasons.append("elevated cholesterol")
-    if inputs.get("trestbps", 0) > 140:
-        reasons.append("high resting blood pressure")
-    if inputs.get("oldpeak", 0) > 2.0:
-        reasons.append("significant ST depression")
-    if inputs.get("exang", 0) == 1:
-        reasons.append("exercise-induced angina")
-    if inputs.get("ca", 0) >= 2:
-        reasons.append("multiple major vessels affected")
-    if inputs.get("age", 0) > 65:
-        reasons.append("age over 65")
-    if not reasons:
-        return "Based on combined clinical factors."
-    return "Key factors: " + ", ".join(reasons[:4]) + "."
+    """Apply professional healthcare-themed styling to the app."""
+    st.markdown(get_professional_theme(), unsafe_allow_html=True)
 
 
 def validate_inputs(inputs: Dict[str, Any]) -> List[str]:
@@ -318,6 +274,14 @@ def get_missing_fields(inputs: Dict[str, Any]) -> List[str]:
     return missing
 
 
+def get_numeric_placeholder(feature_name: str, use_float: bool) -> str:
+    """Return a field-specific placeholder example for numeric inputs."""
+    return PLACEHOLDER_EXAMPLES.get(
+        feature_name,
+        "e.g., 1.0" if use_float else "e.g., 1",
+    )
+
+
 @st.cache_resource
 def get_artifacts(model_name: str):
     return load_artifacts(model_name=model_name)
@@ -333,13 +297,26 @@ except SQLAlchemyError as db_err:
     db_ready = False
     st.warning(f"Database connection issue: {db_err}")
 
-st.title("Heart Disease Prediction using Deep Learning with Multi-Class Classification")
+# ===========================
+# MAIN APP LAYOUT
+# ===========================
 
+# Header with app title
+col_title, col_info = st.columns([3, 1])
+with col_title:
+    st.title("❤️ Heart Disease Risk Prediction")
+    st.caption("AI-powered risk assessment using deep learning and ensemble methods")
 
+with col_info:
+    st.metric("Models Available", 3, delta="RF • LR • NN")
+
+st.markdown("---")
+
+# Sidebar configuration
 with st.sidebar:
-    st.header("Model Selection")
+    st.header("Configuration")
     model_choice = st.selectbox(
-        "Choose Model",
+        "Select Prediction Model",
         ["random_forest", "logreg", "ann"],
         index=0,
         format_func=lambda x: {
@@ -347,20 +324,20 @@ with st.sidebar:
             "logreg": "Logistic Regression",
             "ann": "Neural Network"
         }.get(x, x),
+        help="Choose the machine learning model for predictions"
     )
+    
     artifacts = None
     try:
         if model_choice == "ann":
-            with st.spinner("Loading Neural Network model (this may take a moment)..."):
+            with st.spinner("Loading Neural Network model..."):
                 artifacts = get_artifacts(model_choice)
         else:
             artifacts = get_artifacts(model_choice)
     except Exception as e:
-        # Extract just the filename from the full path error
         error_str = str(e)
         missing_file = None
         if "No such file or directory" in error_str:
-            # Extract filename from path
             parts = error_str.split("'")
             if len(parts) > 1:
                 missing_file = Path(parts[1]).name
@@ -373,77 +350,47 @@ with st.sidebar:
         
         st.info(
             "**Next Steps:**\n\n"
-            "1. **Train New Models:** Go to the 'Training' section above\n"
-            "2. **Load Existing Models:** Use the training tools to import pre-trained models\n"
-            "3. **Check Manually:** Ensure the `models/` folder contains:\n"
-            "   - `preprocessor.joblib`\n"
-            "   - `logreg.joblib` (or other trained models)\n"
+            "1. Train new models in the Training module\n"
+            "2. Load pre-trained models\n"
+            "3. Check that `models/` folder contains required files"
         )
+    
     st.markdown("---")
-    st.header("Load Sample Data")
-    sample_path = Path("data/raw/heart_sample.csv")
-    if st.button("Load Sample Patient", use_container_width=True):
-        if sample_path.exists():
-            sample_df = pd.read_csv(sample_path)
-            # Select a random row from the sample data
-            random_sample = sample_df.sample(n=1).iloc[0]
-            # Only load the feature columns, exclude target columns
-            exclude_cols = ['num', 'risk_code', 'risk']
-            raw_dict = {k: v for k, v in random_sample.to_dict().items() if k not in exclude_cols}
 
-            # Coerce categorical fields to ints so selectboxes pick the right option
-            sample_dict = {}
-            for k, v in raw_dict.items():
-                if k in CATEGORICAL_OPTIONS:
-                    if pd.isna(v):
-                        sample_dict[k] = None
-                    else:
-                        sample_dict[k] = int(v)
-                else:
-                    # For numeric values, avoid NaN defaults; use None so the field stays empty
-                    sample_dict[k] = None if pd.isna(v) else v
+# Create tabs for main content
+tab_predict, tab_history, tab_info = st.tabs(["Predict Risk", "History & Analytics", "Model Info"])
 
-            st.session_state["form_values"] = sample_dict
-            st.success("Random sample patient loaded into form!")
-            st.rerun()
-        else:
-            st.warning("Sample file not found.")
-    st.markdown("---")
-    st.caption("Models loaded from models/ directory")
-
-# Initialize form state with smart defaults
-if "form_values" not in st.session_state:
-    st.session_state["form_values"] = {**DEFAULT_VALUES}
-
-st.subheader("Enter Patient Data")
-st.caption("All fields are optional. Missing values will be estimated based on typical patient data.")
-
-with st.form("patient-form", clear_on_submit=False):
-    cols = st.columns(3)
-    sections = [
-        (None, ["age", "sex", "cp", "trestbps", "thalach"]),
-        (None, ["chol", "fbs", "oldpeak", "ca"]),
-        (None, ["restecg", "exang", "slope", "thal"]),
-    ]
-
-    inputs: Dict[str, Any] = {}
-
-    for col_idx, (title, fields) in enumerate(sections):
-        with cols[col_idx]:
-            if title:
-                st.markdown(f"<div class='card'><div class='card-title'>{title}</div>", unsafe_allow_html=True)
-            for feat in fields:
+# ===========================
+# TAB 1: PREDICT RISK
+# ===========================
+with tab_predict:
+    st.markdown("### Enter Patient Clinical Data")
+    st.markdown("All fields are optional. Missing values will be estimated using typical patient data.")
+    
+    # Initialize form state
+    if "form_values" not in st.session_state:
+        st.session_state["form_values"] = {**DEFAULT_VALUES}
+    
+    with st.form("patient-form", clear_on_submit=False):
+        # Form organized into medical categories
+        form_col1, form_col2 = st.columns(2)
+        
+        # DEMOGRAPHICS & VITALS
+        with form_col1:
+            st.markdown(render_form_field_group("Demographics & Vital Signs", "👤"), unsafe_allow_html=True)
+            
+            inputs_demo = {}
+            demo_fields = ["age", "sex", "trestbps", "thalach"]
+            
+            for feat in demo_fields:
                 label = FEATURE_LABELS.get(feat, feat)
                 help_text = FEATURE_HELP.get(feat, "")
                 default_val_raw = st.session_state["form_values"].get(feat, DEFAULT_VALUES.get(feat, 0))
-
+                
                 if feat in CATEGORICAL_OPTIONS:
                     default_val = int(default_val_raw) if default_val_raw is not None else None
                     options = CATEGORICAL_OPTIONS[feat]
-                    # Default to "Not Available" (index 0)
-                    idx = 0
-                    if default_val is not None:
-                        idx = next((i for i, opt in enumerate(options) if opt["value"] == default_val), 0)
+                    idx = next((i for i, opt in enumerate(options) if opt["value"] == default_val), 0)
                     choice = st.selectbox(
                         label,
                         options=options,
@@ -452,33 +399,18 @@ with st.form("patient-form", clear_on_submit=False):
                         key=f"sel-{feat}",
                         help=help_text,
                     )
-                    inputs[feat] = choice["value"]
+                    inputs_demo[feat] = choice["value"]
                 else:
                     min_v, max_v = NUMERIC_RANGES.get(feat, (None, None))
-                    # Decide numeric type based on range metadata: any float in range -> use float
                     use_float = any(isinstance(x, float) for x in (min_v, max_v))
-
-                    # Generic placeholders independent of loaded sample values
                     example_default = DEFAULT_VALUES.get(feat)
-                    if use_float:
-                        placeholder_text = (
-                            f"e.g., {float(example_default):.1f}" if example_default is not None else "e.g., 0.0"
-                        )
-                    else:
-                        placeholder_text = (
-                            f"e.g., {int(example_default)}" if example_default is not None else "e.g., 0"
-                        )
-
-                    # Use actual loaded values for the field default; leave empty if None/NaN
+                    placeholder_text = get_numeric_placeholder(feat, use_float)
+                    
                     is_nan = isinstance(default_val_raw, float) and pd.isna(default_val_raw)
-                    if default_val_raw is None or is_nan:
-                        text_default = ""
-                    else:
-                        text_default = (
-                            f"{float(default_val_raw):.1f}" if use_float else str(int(default_val_raw))
-                        )
-
-                    # Use text_input to avoid +/- buttons
+                    text_default = "" if (default_val_raw is None or is_nan) else (
+                        f"{float(default_val_raw):.1f}" if use_float else str(int(default_val_raw))
+                    )
+                    
                     text_val = st.text_input(
                         label,
                         value=text_default,
@@ -487,328 +419,514 @@ with st.form("patient-form", clear_on_submit=False):
                         placeholder=placeholder_text,
                     )
                     
-                    # Convert text to number if provided
                     if text_val.strip():
                         try:
-                            if use_float:
-                                inputs[feat] = float(text_val)
-                            else:
-                                inputs[feat] = int(text_val)
+                            inputs_demo[feat] = float(text_val) if use_float else int(text_val)
                         except ValueError:
-                            inputs[feat] = None
+                            inputs_demo[feat] = None
                             st.error(f"Invalid number for {label}")
                     else:
-                        inputs[feat] = None
-            st.markdown("</div>", unsafe_allow_html=True)
-
-    submitted = st.form_submit_button("Predict Risk", type="primary", use_container_width=True)
-
-if submitted:
-    st.session_state["form_values"] = inputs
-    validation_errors = validate_inputs(inputs)
-    missing_fields = get_missing_fields(inputs)
+                        inputs_demo[feat] = None
+        
+        # LAB RESULTS & SYMPTOMS
+        with form_col2:
+            st.markdown(render_form_field_group("Symptoms & Laboratory Results", "🩺"), unsafe_allow_html=True)
+            
+            inputs_labs = {}
+            lab_fields = ["cp", "chol", "fbs", "exang"]
+            
+            for feat in lab_fields:
+                label = FEATURE_LABELS.get(feat, feat)
+                help_text = FEATURE_HELP.get(feat, "")
+                default_val_raw = st.session_state["form_values"].get(feat, DEFAULT_VALUES.get(feat, 0))
+                
+                if feat in CATEGORICAL_OPTIONS:
+                    default_val = int(default_val_raw) if default_val_raw is not None else None
+                    options = CATEGORICAL_OPTIONS[feat]
+                    idx = next((i for i, opt in enumerate(options) if opt["value"] == default_val), 0)
+                    choice = st.selectbox(
+                        label,
+                        options=options,
+                        format_func=lambda o: o["label"],
+                        index=idx,
+                        key=f"sel-{feat}",
+                        help=help_text,
+                    )
+                    inputs_labs[feat] = choice["value"]
+                else:
+                    min_v, max_v = NUMERIC_RANGES.get(feat, (None, None))
+                    use_float = any(isinstance(x, float) for x in (min_v, max_v))
+                    example_default = DEFAULT_VALUES.get(feat)
+                    placeholder_text = get_numeric_placeholder(feat, use_float)
+                    
+                    is_nan = isinstance(default_val_raw, float) and pd.isna(default_val_raw)
+                    text_default = "" if (default_val_raw is None or is_nan) else (
+                        f"{float(default_val_raw):.1f}" if use_float else str(int(default_val_raw))
+                    )
+                    
+                    text_val = st.text_input(
+                        label,
+                        value=text_default,
+                        key=f"num-{feat}",
+                        help=help_text,
+                        placeholder=placeholder_text,
+                    )
+                    
+                    if text_val.strip():
+                        try:
+                            inputs_labs[feat] = float(text_val) if use_float else int(text_val)
+                        except ValueError:
+                            inputs_labs[feat] = None
+                            st.error(f"Invalid number for {label}")
+                    else:
+                        inputs_labs[feat] = None
+        
+        # DIAGNOSTIC RESULTS
+        st.markdown(render_form_field_group("ECG & Diagnostic Results"), unsafe_allow_html=True)
+        
+        diag_col1, diag_col2, diag_col3, diag_col4 = st.columns(4)
+        inputs_diag = {}
+        diag_fields = [("oldpeak", diag_col1), ("slope", diag_col2), ("ca", diag_col3), ("thal", diag_col4), ("restecg", diag_col1)]
+        
+        for feat, col in diag_fields[:4]:
+            with col:
+                label = FEATURE_LABELS.get(feat, feat)
+                help_text = FEATURE_HELP.get(feat, "")
+                default_val_raw = st.session_state["form_values"].get(feat, DEFAULT_VALUES.get(feat, 0))
+                
+                if feat in CATEGORICAL_OPTIONS:
+                    default_val = int(default_val_raw) if default_val_raw is not None else None
+                    options = CATEGORICAL_OPTIONS[feat]
+                    idx = next((i for i, opt in enumerate(options) if opt["value"] == default_val), 0)
+                    choice = st.selectbox(
+                        label,
+                        options=options,
+                        format_func=lambda o: o["label"],
+                        index=idx,
+                        key=f"sel-{feat}",
+                        help=help_text,
+                    )
+                    inputs_diag[feat] = choice["value"]
+                else:
+                    min_v, max_v = NUMERIC_RANGES.get(feat, (None, None))
+                    use_float = any(isinstance(x, float) for x in (min_v, max_v))
+                    example_default = DEFAULT_VALUES.get(feat)
+                    placeholder_text = get_numeric_placeholder(feat, use_float)
+                    
+                    is_nan = isinstance(default_val_raw, float) and pd.isna(default_val_raw)
+                    text_default = "" if (default_val_raw is None or is_nan) else (
+                        f"{float(default_val_raw):.1f}" if use_float else str(int(default_val_raw))
+                    )
+                    
+                    text_val = st.text_input(
+                        label,
+                        value=text_default,
+                        key=f"num-{feat}",
+                        help=help_text,
+                        placeholder=placeholder_text,
+                    )
+                    
+                    if text_val.strip():
+                        try:
+                            inputs_diag[feat] = float(text_val) if use_float else int(text_val)
+                        except ValueError:
+                            inputs_diag[feat] = None
+                            st.error(f"Invalid number for {label}")
+                    else:
+                        inputs_diag[feat] = None
+        
+        # Add restecg to last column
+        with diag_col1:
+            feat = "restecg"
+            label = FEATURE_LABELS.get(feat, feat)
+            help_text = FEATURE_HELP.get(feat, "")
+            default_val_raw = st.session_state["form_values"].get(feat, DEFAULT_VALUES.get(feat, 0))
+            
+            default_val = int(default_val_raw) if default_val_raw is not None else None
+            options = CATEGORICAL_OPTIONS[feat]
+            idx = next((i for i, opt in enumerate(options) if opt["value"] == default_val), 0)
+            choice = st.selectbox(
+                label,
+                options=options,
+                format_func=lambda o: o["label"],
+                index=idx,
+                key=f"sel-{feat}",
+                help=help_text,
+            )
+            inputs_diag[feat] = choice["value"]
+        
+        # Combine all inputs
+        inputs: Dict[str, Any] = {**inputs_demo, **inputs_labs, **inputs_diag}
+        
+        # Form completion progress
+        completion = calculate_form_completion(inputs)
+        st.markdown(render_progress_bar(completion), unsafe_allow_html=True)
+        
+        # Submit button
+        st.divider()
+        col_btn1, col_btn2 = st.columns([3, 1])
+        with col_btn1:
+            submitted = st.form_submit_button("Predict Risk", type="primary", use_container_width=True)
+        with col_btn2:
+            st.form_submit_button("Reset Form", use_container_width=True)
     
-    if validation_errors:
-        st.error("Please correct these fields:\n\n• " + "\n• ".join(validation_errors))
-    elif artifacts is None:
-        st.error("Model artifacts are missing. Please train or place models in the models/ folder.")
-    else:
-        # Show warning for missing fields
-        if missing_fields:
-            st.warning(
-                f"[WARNING] **Missing Data Detected** ({len(missing_fields)} field{'s' if len(missing_fields) > 1 else ''})\n\n"
-                f"The following fields are missing and will be estimated using typical patient values:\n\n• "
-                + "\n• ".join(missing_fields[:10])  # Show max 10 fields
-                + ("\n• ...and more" if len(missing_fields) > 10 else "")
-                + "\n\nPrediction accuracy may be reduced with incomplete data."
-            )
+    # Process prediction
+    if submitted:
+        st.session_state["form_values"] = inputs
+        validation_errors = validate_inputs(inputs)
+        missing_fields = get_missing_fields(inputs)
         
-        result = predict_one(inputs, artifacts)
-        risk = result.get("risk", "-")
-        proba = result.get("probability", 0.0)
-
-        st.markdown("---")
-        st.subheader("Prediction Results")
-        
-        badge_html = risk_badge(risk, proba)
-        next_step = RISK_STEPS.get(risk, "Review with a clinician.")
-
-        st.markdown(badge_html, unsafe_allow_html=True)
-        st.success(f"Recommendation: {next_step}")
-
-        # If model provides multiclass probabilities, visualize them
-        if isinstance(result.get("probas"), dict) and result["probas"]:
-            st.markdown("#### Class Probabilities")
-            prob_df = (
-                pd.DataFrame([
-                    {"Risk": k, "Probability": v} for k, v in result["probas"].items()
-                ])
-                .sort_values("Probability", ascending=False)
-            )
-            # Enforce order Low, Medium, High if present
-            order = [r for r in ["Low", "Medium", "High"] if r in prob_df["Risk"].values]
-            if order:
-                prob_df["Risk"] = pd.Categorical(prob_df["Risk"], categories=order, ordered=True)
-                prob_df = prob_df.sort_values("Risk")
-            fig_probs = px.bar(
-                prob_df,
-                x="Risk",
-                y="Probability",
-                color="Risk",
-                color_discrete_map={"Low": RISK_COLORS["Low"], "Medium": RISK_COLORS["Medium"], "High": RISK_COLORS["High"]},
-                range_y=[0, 1],
-                title="Predicted Class Probabilities",
-            )
-            st.plotly_chart(fig_probs, use_container_width=True)
-
-        # Persist to PostgreSQL (default) or fall back to CSV if DB unavailable
-        row_to_save = {
-            "timestamp": datetime.now(),
-            "model": model_choice,
-            "risk": risk,
-            "probability": proba,
-            "inputs": inputs,
-        }
-
-        history_df: pd.DataFrame
-        if db_ready and db_engine is not None:
-            try:
-                save_prediction(db_engine, row_to_save)
-                history_df = fetch_recent_predictions(db_engine, limit=200)
-            except SQLAlchemyError as save_err:
-                st.warning(f"Could not save to database, using local CSV instead. ({save_err})")
-                history_df = pd.DataFrame()
+        if validation_errors:
+            st.error("Please correct these fields:\n\n• " + "\n• ".join(validation_errors))
+        elif artifacts is None:
+            st.error("Model artifacts are missing. Please configure a model in the sidebar.")
         else:
-            history_df = pd.DataFrame()
-
-        # CSV fallback (keeps functionality even if DB is down)
-        if history_df.empty:
-            history_path = Path("reports/prediction_history.csv")
-            history_path.parent.mkdir(exist_ok=True)
-            fallback_row = {**inputs, **result, "timestamp": row_to_save["timestamp"].isoformat(), "model": model_choice}
-            if history_path.exists():
-                history_df = pd.read_csv(history_path)
-                history_df = pd.concat([history_df, pd.DataFrame([fallback_row])], ignore_index=True)
-            else:
-                history_df = pd.DataFrame([fallback_row])
-            history_df.to_csv(history_path, index=False)
-
-        st.markdown("---")
-        st.subheader("Recent Predictions")
-        if history_df.empty:
-            st.info("No history available yet.")
-        else:
-            df_show = history_df.copy()
-            if "timestamp" in df_show:
-                df_show["timestamp"] = pd.to_datetime(df_show["timestamp"])
-                df_show = df_show.sort_values("timestamp", ascending=False)
-            df_show = df_show.head(20)
+            if missing_fields:
+                st.warning(
+                    f"**Missing Data** ({len(missing_fields)} field{'s' if len(missing_fields) > 1 else ''})\n\n"
+                    f"The following will be estimated:\n• " + "\n• ".join(missing_fields[:8])
+                    + ("\n• ...and more" if len(missing_fields) > 8 else "")
+                )
             
-            # Map model codes to readable names
-            model_name_map = {
-                "random_forest": "Random Forest",
-                "logreg": "Logistic Regression",
-                "ann": "Neural Network"
+            result = predict_one(inputs, artifacts)
+            risk = result.get("risk", "-")
+            proba = result.get("probability", 0.0)
+            
+            st.divider()
+            st.markdown("### Prediction Results")
+            
+            # Risk result card
+            st.markdown(render_risk_result_card(risk, proba), unsafe_allow_html=True)
+            
+            # Clinical recommendation
+            next_step = RISK_STEPS.get(risk, "Review with a clinician.")
+            st.markdown(render_recommendation(risk, next_step), unsafe_allow_html=True)
+            
+            # Class probabilities
+            if isinstance(result.get("probas"), dict) and result["probas"]:
+                col_prob1, col_prob2 = st.columns([2, 1])
+                
+                with col_prob1:
+                    st.markdown("#### Class Probability Distribution")
+                    prob_df = pd.DataFrame([
+                        {"Risk": k, "Probability": v} for k, v in result["probas"].items()
+                    ])
+                    order = [r for r in ["Low", "Medium", "High"] if r in prob_df["Risk"].values]
+                    if order:
+                        prob_df["Risk"] = pd.Categorical(prob_df["Risk"], categories=order, ordered=True)
+                        prob_df = prob_df.sort_values("Risk")
+                    
+                    fig_probs = px.bar(
+                        prob_df,
+                        x="Risk",
+                        y="Probability",
+                        color="Risk",
+                        color_discrete_map={"Low": COLORS["success"], "Medium": COLORS["warning"], "High": COLORS["danger"]},
+                        range_y=[0, 1],
+                        title="Predicted Risk Probabilities",
+                        labels={"Probability": "Confidence"},
+                    )
+                    fig_probs.update_layout(showlegend=False, height=300)
+                    st.plotly_chart(fig_probs, use_container_width=True)
+                
+                with col_prob2:
+                    st.markdown("#### Breakdown")
+                    for risk_level in ["Low", "Medium", "High"]:
+                        if risk_level in result["probas"]:
+                            prob = result["probas"][risk_level]
+                            st.metric(f"{risk_level} Risk", f"{prob:.1%}")
+            
+            # Clinical rationale
+            st.markdown("#### Clinical Rationale")
+            st.info(render_clinical_rationale(inputs))
+            
+            # Save to database/CSV
+            row_to_save = {
+                "timestamp": datetime.now(),
+                "model": model_choice,
+                "risk": risk,
+                "probability": proba,
+                "inputs": inputs,
             }
-            df_show["Model"] = df_show["model"].map(model_name_map).fillna(df_show["model"])
-            df_show["Risk Level"] = df_show["risk"].apply(lambda r: f"{r}")
-            df_show["Confidence"] = df_show["probability"].apply(lambda p: f"{p:.1%}")
-            df_show["Date & Time"] = df_show["timestamp"].dt.strftime("%Y-%m-%d %I:%M %p")
             
-            st.dataframe(
-                df_show[["Date & Time", "Model", "Risk Level", "Confidence"]],
-                use_container_width=True,
-                hide_index=True,
-            )
+            history_df: pd.DataFrame
+            if db_ready and db_engine is not None:
+                try:
+                    save_prediction(db_engine, row_to_save)
+                    history_df = fetch_recent_predictions(db_engine, limit=200)
+                except SQLAlchemyError:
+                    history_df = pd.DataFrame()
+            else:
+                history_df = pd.DataFrame()
+            
+            if history_df.empty:
+                history_path = Path("reports/prediction_history.csv")
+                history_path.parent.mkdir(exist_ok=True)
+                fallback_row = {**inputs, **result, "timestamp": row_to_save["timestamp"].isoformat(), "model": model_choice}
+                if history_path.exists():
+                    history_df = pd.read_csv(history_path)
+                    history_df = pd.concat([history_df, pd.DataFrame([fallback_row])], ignore_index=True)
+                else:
+                    history_df = pd.DataFrame([fallback_row])
+                history_df.to_csv(history_path, index=False)
+            
+            # PDF Export
+            st.divider()
+            st.markdown("#### Export Report")
+            
+            try:
+                pdf_bytes = generate_pdf_report(
+                    prediction_result=result,
+                    patient_inputs=inputs,
+                    model_name=model_choice,
+                    feature_labels=FEATURE_LABELS,
+                    risk_steps=RISK_STEPS,
+                )
+                
+                col_pdf1, col_pdf2, col_pdf3 = st.columns(3)
+                with col_pdf1:
+                    st.download_button(
+                        "Download PDF Report",
+                        data=pdf_bytes,
+                        file_name=f"heart_prediction_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf",
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+            except Exception as e:
+                st.warning(f"Could not generate PDF: {e}")
 
-            # Risk trend over time
-            if len(df_show) > 1:
-                st.markdown("### Health Risk Trends Over Time")
-                df_trend = df_show.sort_values("timestamp")
-                # Create a meaningful trend showing risk levels over time
+# ===========================
+# TAB 2: HISTORY & ANALYTICS
+# ===========================
+with tab_history:
+    st.markdown("### Prediction History & Analytics")
+    st.markdown("View past predictions and track risk trends over time.")
+    
+    history_df_view = pd.DataFrame()
+    
+    if db_ready and db_engine is not None:
+        try:
+            history_df_view = fetch_recent_predictions(db_engine, limit=200)
+        except Exception:
+            history_df_view = pd.DataFrame()
+    
+    if history_df_view.empty:
+        history_path = Path("reports/prediction_history.csv")
+        if history_path.exists():
+            try:
+                history_df_view = pd.read_csv(history_path)
+            except Exception:
+                history_df_view = pd.DataFrame()
+    
+    if not history_df_view.empty:
+        risk_order = ["Low", "Medium", "High"]
+        df_display = history_df_view.copy()
+        if "timestamp" in df_display.columns:
+            df_display["timestamp"] = pd.to_datetime(df_display["timestamp"], errors="coerce")
+        else:
+            df_display["timestamp"] = pd.NaT
+
+        if "risk" in df_display.columns:
+            df_display["risk"] = df_display["risk"].fillna("Unknown").astype(str)
+        else:
+            df_display["risk"] = "Unknown"
+
+        if "probability" in df_display.columns:
+            df_display["probability"] = pd.to_numeric(df_display["probability"], errors="coerce").fillna(0.0)
+        else:
+            df_display["probability"] = 0.0
+
+        df_display = df_display.sort_values("timestamp", ascending=False, na_position="last")
+        
+        df_display = df_display.head(100)
+        
+        model_name_map = {
+            "random_forest": "Random Forest",
+            "logreg": "Logistic Regression",
+            "ann": "Neural Network"
+        }
+        df_display["Model"] = df_display["model"].map(model_name_map).fillna(df_display["model"])
+        df_display["Risk"] = df_display["risk"]
+        df_display["Confidence"] = df_display["probability"].apply(lambda p: f"{p:.1%}")
+        df_display["Date"] = df_display["timestamp"].dt.strftime("%Y-%m-%d %H:%M")
+        
+        # Summary statistics
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Total Predictions", len(history_df_view))
+        with col2:
+            low_count = (history_df_view["risk"] == "Low").sum()
+            st.metric("Low Risk", low_count, f"{100*low_count/len(history_df_view):.0f}%")
+        with col3:
+            med_count = (history_df_view["risk"] == "Medium").sum()
+            st.metric("Medium Risk", med_count, f"{100*med_count/len(history_df_view):.0f}%")
+        with col4:
+            high_count = (history_df_view["risk"] == "High").sum()
+            st.metric("High Risk", high_count, f"{100*high_count/len(history_df_view):.0f}%")
+        
+        st.divider()
+        
+        # Display data table
+        st.markdown("#### Recent Predictions")
+        st.dataframe(
+            df_display[["Date", "Model", "Risk", "Confidence"]],
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        
+        
+        # Visualizations
+        if len(df_display) > 1:
+            col_chart1, col_chart2 = st.columns(2)
+            
+            with col_chart1:
+                st.markdown("#### Risk Trend Over Time")
+                df_trend = df_display[df_display["risk"].isin(risk_order)].sort_values("timestamp")
                 fig_trend = px.scatter(
                     df_trend,
                     x="timestamp",
                     y="risk",
                     color="risk",
-                    color_discrete_map=RISK_COLORS,
+                    category_orders={"risk": risk_order},
+                    color_discrete_map={"Low": COLORS["success"], "Medium": COLORS["warning"], "High": COLORS["danger"]},
                     size="probability",
-                    hover_data=["Model", "Confidence"],
-                    title="Risk Level Predictions Over Time",
-                    labels={"risk": "Risk Level", "timestamp": "Date & Time"},
-                    category_orders={"risk": ["Low", "Medium", "High"]}
+                    title="Risk Predictions Timeline",
+                    labels={"risk": "Risk Level", "timestamp": "Date", "probability": "Confidence"},
                 )
-                fig_trend.update_traces(marker=dict(size=12, line=dict(width=1, color='white')))
+                fig_trend.update_traces(marker=dict(size=10, line=dict(width=1, color='white')))
                 st.plotly_chart(fig_trend, use_container_width=True)
-
-            # Risk distribution visualization
-            st.markdown("### Risk Distribution (last 20)")
-            risk_counts = df_show["risk"].value_counts().reset_index()
-            risk_counts.columns = ["risk", "count"]
-            fig_bar = px.bar(
-                risk_counts,
-                x="risk",
-                y="count",
-                color="risk",
-                title="Risk Bands",
-            )
-            st.plotly_chart(fig_bar, use_container_width=True)
-
-            # Download report
-            csv_bytes = history_df.to_csv(index=False).encode("utf-8")
+            
+            with col_chart2:
+                st.markdown("#### Risk Distribution")
+                risk_counts = df_display["risk"].value_counts().reset_index()
+                risk_counts.columns = ["risk", "count"]
+                risk_counts["order"] = risk_counts["risk"].map({"Low": 0, "Medium": 1, "High": 2})
+                risk_counts = risk_counts[risk_counts["risk"].isin(risk_order)].sort_values("order")
+                
+                fig_dist = px.pie(
+                    risk_counts,
+                    values="count",
+                    names="risk",
+                    color="risk",
+                    category_orders={"risk": risk_order},
+                    color_discrete_map={"Low": COLORS["success"], "Medium": COLORS["warning"], "High": COLORS["danger"]},
+                    title="Risk Distribution",
+                )
+                st.plotly_chart(fig_dist, use_container_width=True)
+        
+        # Download options
+        st.divider()
+        st.markdown("#### Data Export")
+        
+        col_csv, _ = st.columns(2)
+        with col_csv:
+            csv_bytes = history_df_view.to_csv(index=False).encode("utf-8")
             st.download_button(
-                "Download Prediction History (CSV)",
+                "Download CSV",
                 data=csv_bytes,
-                file_name="prediction_history.csv",
+                file_name=f"prediction_history_{datetime.now().strftime('%Y%m%d')}.csv",
                 mime="text/csv",
                 use_container_width=True,
             )
+    else:
+        st.info("No prediction history yet. Make a prediction to get started!")
 
-st.markdown("---")
-
-# Show Recent Predictions (visible even without submission)
-st.subheader("Recent Predictions")
-history_df_final = pd.DataFrame()
-
-# Try to fetch from database first, then fall back to CSV
-if db_ready and db_engine is not None:
-    try:
-        history_df_final = fetch_recent_predictions(db_engine, limit=200)
-    except Exception as e:
-        st.caption(f"[Note] Could not fetch from database: {e}")
-        history_df_final = pd.DataFrame()
-
-# CSV fallback if database is not available or empty
-if history_df_final.empty:
-    history_path = Path("reports/prediction_history.csv")
-    if history_path.exists():
-        try:
-            history_df_final = pd.read_csv(history_path)
-        except Exception:
-            history_df_final = pd.DataFrame()
-
-if not history_df_final.empty:
-    df_show = history_df_final.copy()
-    if "timestamp" in df_show:
-        df_show["timestamp"] = pd.to_datetime(df_show["timestamp"])
-        df_show = df_show.sort_values("timestamp", ascending=False)
-    df_show = df_show.head(20)
+# ===========================
+# TAB 3: MODEL INFO
+# ===========================
+with tab_info:
+    st.markdown("### Model Information & Performance")
     
-    model_name_map = {
-        "random_forest": "Random Forest",
-        "logreg": "Logistic Regression",
-        "ann": "Neural Network"
-    }
-    df_show["Model"] = df_show["model"].map(model_name_map).fillna(df_show["model"])
-    df_show["Risk Level"] = df_show["risk"].apply(lambda r: f"{r}")
-    df_show["Confidence"] = df_show["probability"].apply(lambda p: f"{p:.1%}")
-    df_show["Date & Time"] = df_show["timestamp"].dt.strftime("%Y-%m-%d %I:%M %p")
-    
-    st.dataframe(
-        df_show[["Date & Time", "Model", "Risk Level", "Confidence"]],
-        use_container_width=True,
-        hide_index=True,
-    )
-else:
-    st.info("No prediction history available yet. Make a prediction to get started!")
+    report_path = Path("models/training_report.json")
+    if report_path.exists():
+        with open(report_path) as f:
+            rep = json.load(f)
+        
+        # Model descriptions
+        st.markdown("#### Available Models")
+        
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            st.markdown("""
+            **Random Forest**
+            - Ensemble of decision trees
+            - Feature importance analysis
+            - Recommended for this dataset
+            """)
+            if "rf_test_auc" in rep:
+                st.metric("Test AUC", f"{rep['rf_test_auc']:.4f}")
+        
+        with col2:
+            st.markdown("""
+            **Logistic Regression**
+            - Linear classification model
+            - Fast inference
+            - Interpretable coefficients
+            """)
+            if "logreg_test_auc" in rep:
+                st.metric("Test AUC", f"{rep['logreg_test_auc']:.4f}")
+        
+        with col3:
+            st.markdown("""
+            **Neural Network**
+            - Deep learning model
+            - Captures non-linear patterns
+            - Higher computational cost
+            """)
+            if "ann_test_auc" in rep:
+                st.metric("Test AUC", f"{rep['ann_test_auc']:.4f}")
+        
+        st.divider()
+        
+        # Detailed metrics
+        st.markdown("#### Training Metrics Comparison")
+        
+        metrics_data = []
+        for model_type, prefix in [("Random Forest", "rf"), ("Logistic Regression", "logreg"), ("Neural Network", "ann")]:
+            if f"{prefix}_train" in rep:
+                train_metrics = rep[f"{prefix}_train"]
+                test_auc = rep.get(f"{prefix}_test_auc", 0)
+                metrics_data.append({
+                    "Model": model_type,
+                    "Train AUC": f"{train_metrics.get('auc', 0):.4f}",
+                    "Test AUC": f"{test_auc:.4f}",
+                    "Train Accuracy": f"{train_metrics.get('acc', 0):.4f}",
+                    "Train F1": f"{train_metrics.get('f1', 0):.4f}",
+                })
+        
+        if metrics_data:
+            metrics_df = pd.DataFrame(metrics_data)
+            st.dataframe(metrics_df, use_container_width=True, hide_index=True)
+        
+        st.divider()
+        
+        st.markdown("#### Clinical Features")
+        st.markdown("""
+        The model analyzes **13 clinical parameters**:
+        
+        **Demographics:**
+        - Age, Sex
+        
+        **Vital Signs:**
+        - Resting Blood Pressure, Max Heart Rate
+        
+        **Laboratory:**
+        - Serum Cholesterol, Fasting Blood Sugar
+        
+        **Clinical Symptoms:**
+        - Chest Pain Type, Exercise-Induced Angina
+        
+        **Diagnostic:**
+        - Resting ECG, ST Depression, ST Slope, Major Vessels, Thalassemia Status
+        
+        **Output:**
+        - 3-class risk stratification: Low / Medium / High
+        """)
+    else:
+        st.info("Training report not found. Generate it by training models.")
 
-st.markdown("---")
 
-# Optional: Dataset insights using local Cleveland file
-with st.expander("Dataset Insights (Cleveland sample)", expanded=False):
-    cle_path = Path("data/raw/heart_cleveland.csv")
-    if cle_path.exists():
-        try:
-            cle = pd.read_csv(cle_path)
-            # Support both new risk columns and original num
-            if "risk" in cle.columns:
-                rc = cle["risk"].value_counts().reindex(["Low", "Medium", "High"]).fillna(0).reset_index()
-                rc.columns = ["Risk", "Count"]
-            elif "num" in cle.columns:
-                # Map num 0-Low, 1-2-Medium, 3-4-High
-                tmp = cle["num"].map(lambda v: "Low" if v == 0 else ("Medium" if v in [1, 2] else "High"))
-                rc = tmp.value_counts().reindex(["Low", "Medium", "High"]).fillna(0).reset_index()
-                rc.columns = ["Risk", "Count"]
-            else:
-                rc = pd.DataFrame({"Risk": ["Low", "Medium", "High"], "Count": [0, 0, 0]})
-            fig_dist = px.bar(
-                rc,
-                x="Risk",
-                y="Count",
-                color="Risk",
-                color_discrete_map={"Low": RISK_COLORS["Low"], "Medium": RISK_COLORS["Medium"], "High": RISK_COLORS["High"]},
-                title="Risk Distribution in Dataset",
-            )
-            st.plotly_chart(fig_dist, use_container_width=True)
-        except Exception as e:
-            st.caption(f"Could not load dataset insights: {e}")
-
-st.subheader("Model Performance Comparison")
-st.caption("Performance metrics from training on heart disease dataset")
-
-report_path = Path("models/training_report.json")
-if report_path.exists():
-    with open(report_path) as f:
-        rep = json.load(f)
-    
-    # Display metrics in organized cards
-    col1, col2, col3 = st.columns(3)
-    
-    with col1:
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
-        st.markdown("<div class='card-title'>Logistic Regression</div>", unsafe_allow_html=True)
-        if "logreg_train" in rep:
-            lr_train = rep["logreg_train"]
-            st.metric("Train AUC", f"{lr_train.get('auc', 0):.4f}")
-            st.metric("Train Accuracy", f"{lr_train.get('acc', 0):.4f}")
-            st.metric("Train F1 Score", f"{lr_train.get('f1', 0):.4f}")
-        if "logreg_test_auc" in rep:
-            st.metric("Test AUC", f"{rep['logreg_test_auc']:.4f}")
-        st.caption("Fast, interpretable baseline model")
-        st.markdown("</div>", unsafe_allow_html=True)
-    
-    with col2:
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
-        st.markdown("<div class='card-title'>Random Forest</div>", unsafe_allow_html=True)
-        if "rf_train" in rep:
-            rf_train = rep["rf_train"]
-            st.metric("Train AUC", f"{rf_train.get('auc', 0):.4f}")
-            st.metric("Train Accuracy", f"{rf_train.get('acc', 0):.4f}")
-            st.metric("Train F1 Score", f"{rf_train.get('f1', 0):.4f}")
-        if "rf_test_auc" in rep:
-            st.metric("Test AUC", f"{rep['rf_test_auc']:.4f}")
-        st.caption("Ensemble method with feature importance")
-        st.markdown("</div>", unsafe_allow_html=True)
-    
-    with col3:
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
-        st.markdown("<div class='card-title'>Neural Network</div>", unsafe_allow_html=True)
-        if "ann_train" in rep:
-            ann_train = rep["ann_train"]
-            st.metric("Train AUC", f"{ann_train.get('auc', 0):.4f}")
-            st.metric("Train Accuracy", f"{ann_train.get('acc', 0):.4f}")
-            st.metric("Train F1 Score", f"{ann_train.get('f1', 0):.4f}")
-            if "epochs_trained" in ann_train:
-                st.caption(f"Epochs: {ann_train['epochs_trained']}")
-        if "ann_test_auc" in rep:
-            st.metric("Test AUC", f"{rep['ann_test_auc']:.4f}")
-        st.caption("Deep learning with regularization")
-        st.markdown("</div>", unsafe_allow_html=True)
-    
-    # Comparison chart
-    st.markdown("### Test AUC Comparison")
-    test_aucs = {
-        "Logistic Regression": rep.get("logreg_test_auc", 0),
-        "Random Forest": rep.get("rf_test_auc", 0),
-        "Neural Network": rep.get("ann_test_auc", 0),
-    }
-    df_comparison = pd.DataFrame({
-        "Model": list(test_aucs.keys()),
-        "Test AUC": list(test_aucs.values())
-    })
-    fig_auc = px.bar(df_comparison, x="Model", y="Test AUC", title="Test AUC by Model", color="Model")
-    st.plotly_chart(fig_auc, use_container_width=True)
-    
-    # Expandable raw JSON
-    with st.expander("View Raw Training Report (JSON)"):
-        st.json(rep)
+st.divider()
+st.caption("© Virtual University of Pakistan | Final Year Project | Supervisor: Laraib Sana")

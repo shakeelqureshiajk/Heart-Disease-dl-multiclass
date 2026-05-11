@@ -73,22 +73,6 @@ def run_streamlit():
     except KeyboardInterrupt:
         print(f"\n{Colors.GREEN} Streamlit app stopped{Colors.END}")
 
-def test_database():
-    """Test database connection."""
-    python_cmd = get_python_cmd()
-    return run_command(
-        f'"{python_cmd}" scripts/database_tests/test_database_module.py',
-        "Testing database connection"
-    )
-
-def test_predictions():
-    """Test database predictions."""
-    python_cmd = get_python_cmd()
-    return run_command(
-        f'"{python_cmd}" scripts/database_tests/test_database_predictions.py',
-        "Testing database predictions"
-    )
-
 def setup_database():
     """Run database setup wizard."""
     python_cmd = get_python_cmd()
@@ -110,35 +94,6 @@ def view_guide():
             subprocess.run(['xdg-open', str(guide_path)])
     else:
         print(f"{Colors.RED} {guide_path} not found{Colors.END}")
-
-def run_all_tests():
-    """Run all test scripts."""
-    print(f"\n{Colors.BOLD}Running all tests...{Colors.END}")
-    
-    tests = [
-        ("Database connection test", test_database),
-        ("Database predictions test", test_predictions),
-    ]
-    
-    results = []
-    for name, test_func in tests:
-        print(f"\n{Colors.BLUE}{'─'*70}{Colors.END}")
-        success = test_func()
-        results.append((name, success))
-    
-    # Summary
-    print(f"\n{Colors.BOLD}{'='*70}")
-    print("TEST SUMMARY")
-    print(f"{'='*70}{Colors.END}")
-    
-    passed = sum(1 for _, success in results if success)
-    total = len(results)
-    
-    for name, success in results:
-        status = f"{Colors.GREEN}[PASS]{Colors.END}" if success else f"{Colors.RED}[FAIL]{Colors.END}"
-        print(f"{status} - {name}")
-    
-    print(f"\n{Colors.BOLD}Total: {passed}/{total} passed{Colors.END}\n")
 
 def main():
     """Main launcher loop."""
