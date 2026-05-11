@@ -150,6 +150,10 @@ heart-disease-dl-multiclass/
 ├── run.py
 ├── setup.py
 ├── app/
+│   ├── database_helpers.py
+│   ├── history_tab.py
+│   ├── model_info_tab.py
+│   ├── patient_form.py
 │   ├── pdf_generator.py
 │   ├── streamlit_app.py
 │   └── ui_components.py
