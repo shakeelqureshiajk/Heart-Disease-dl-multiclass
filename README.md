@@ -145,23 +145,52 @@ See [docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md) for complete guide.
 
 ```
 heart-disease-dl-multiclass/
-├── run.py                    # Interactive launcher
-├── setup.py                  # Automated setup script
-├── requirements.txt          # Dependencies
-├── app/streamlit_app.py      # Web interface
-├── src/hdp/                  # Core ML code
-│   ├── config.py            # Configuration
-│   ├── inference.py         # Predictions
-│   ├── preprocess.py        # Data pipeline
-│   └── models/              # Model implementations
+├── README.md
+├── requirements.txt
+├── run.py
+├── setup.py
+├── app/
+│   ├── pdf_generator.py
+│   ├── streamlit_app.py
+│   └── ui_components.py
+├── data/
+│   └── raw/
+│       ├── heart.csv
+│       ├── heart_sample.csv
+│       └── UCI Dataset/
+├── docs/
+│   └── DATABASE_SETUP.md
+├── models/
+│   ├── ann.keras
+│   ├── logreg.joblib
+│   ├── preprocessor.joblib
+│   ├── random_forest.joblib
+│   └── training_report.json
 ├── scripts/
-│   ├── training/train_models.py
-│   └── database_tests/
-├── tests/                    # Unit tests
-├── data/raw/                 # Datasets
-├── models/                   # Pre-trained models
-├── docs/                     # Documentation
-└── sql/init_db.sql          # Database schema
+│   ├── setup_database.py
+│   ├── setup_postgresql.py
+│   ├── database_tests/
+│   │   ├── test_database_module.py
+│   │   └── test_database_predictions.py
+│   └── training/
+│       └── train_models.py
+├── sql/
+│   └── init_db.sql
+├── src/
+│   └── hdp/
+│       ├── config.py
+│       ├── data_schema.py
+│       ├── database.py
+│       ├── inference.py
+│       ├── preprocess.py
+│       └── models/
+│           ├── ann.py
+│           ├── base.py
+│           ├── logreg.py
+│           └── random_forest.py
+└── tests/
+    ├── test_predictions.py
+    └── test_risk_banding.py
 ```
 
 ---
