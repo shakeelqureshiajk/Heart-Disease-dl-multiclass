@@ -20,11 +20,14 @@ py -3.11 setup.py  # Windows: use Python 3.11 explicitly
 # python3.11 setup.py  # Linux/Mac equivalent
 ```
 
-**2. Run:**
+**2. Launch:**
 ```bash
 .venv\Scripts\Activate.ps1      # Windows PowerShell
 python run.py                    # Launch interactive menu
+# Select option 1: Train models
 # Select option 2: Run Streamlit app
+# Select option 3: Database setup wizard
+# Select option 4: View database guide
 ```
 
 Open http://localhost:8501 in browser.
@@ -34,10 +37,11 @@ Open http://localhost:8501 in browser.
 ## Features
 
 **Clinical:**
-- Analyzes 13 clinical parameters instantly
-- 3-class risk stratification (Low/Medium/High)  
-- Real-time predictions (<100ms)
-- Confidence scores for each class
+- Analyzes 13 clinical parameters with optional missing-value handling
+- 3-class risk stratification (Low/Medium/High)
+- Real-time predictions with confidence scores
+- Clinical rationale and risk-specific recommendations
+- PDF report export for predictions
 
 **Models:**
 - Random Forest (AUC: 0.846) - Recommended
@@ -46,9 +50,10 @@ Open http://localhost:8501 in browser.
 
 **Application:**
 - Interactive Streamlit web interface
-- Prediction history with database
-- CSV export functionality
-- Clinical insights & visualizations
+- Prediction history with database-backed storage and CSV fallback
+- Trend and distribution visualizations
+- Model information dashboard
+- Clean launcher for training, setup, app launch, and docs
 
 ---
 
@@ -67,6 +72,8 @@ py -3.11 -m venv .venv  # Windows
 source .venv/bin/activate   # Linux/Mac
 pip install -r requirements.txt
 ```
+
+After setup, run `python run.py` to open the launcher menu.
 
 ---
 
@@ -114,12 +121,16 @@ python scripts/database_tests/test_database_module.py
 python scripts/database_tests/test_database_predictions.py
 ```
 
+You can also use the launcher to train models or open the Streamlit app after setup.
+
 ---
 
 ## Database
 
-**Default:** SQLite (zero configuration)  
+**Default:** SQLite for local use  
 **Production:** PostgreSQL or Supabase
+
+The app saves predictions through the normalized database layer when available, and falls back to a CSV history file if the database is not reachable.
 
 Setup:
 ```bash
@@ -178,6 +189,15 @@ heart-disease-dl-multiclass/
 
 ---
 
+## Streamlit App Notes
+
+- All patient fields are optional.
+- Missing numeric or categorical inputs are handled gracefully.
+- The history chart orders risk levels as Low, Medium, High.
+- PDF reports can be downloaded from the prediction screen.
+
+---
+
 
 ## Troubleshooting
 
@@ -220,4 +240,4 @@ Virtual University of Pakistan
 
 
 
-**Last Updated:** March, 2026  
+**Last Updated:** May, 2026  
