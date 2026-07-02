@@ -275,6 +275,6 @@ def render_patient_form() -> tuple[Dict[str, Any], bool, bool]:
         with col_btn1:
             submitted = st.form_submit_button("Predict Risk", type="primary", use_container_width=True)
         with col_btn2:
-            reset_clicked = st.form_submit_button("Reset Form", use_container_width=True)
+            reset_clicked = st.form_submit_button("Reset Form", type="primary", use_container_width=True)
 
     return inputs, submitted, reset_clicked

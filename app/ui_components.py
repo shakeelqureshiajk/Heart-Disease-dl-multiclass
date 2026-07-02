@@ -300,10 +300,25 @@ def get_professional_theme() -> str:
         transition: all 0.3s ease;
     }}
 
+    .stButton > button[kind="secondary"],
+    button[data-testid="baseButton-secondaryFormSubmit"],
+    button[kind="secondaryFormSubmit"] {{
+        background: var(--danger);
+        color: white;
+        border-color: var(--danger);
+    }}
+
     .stButton > button:hover {{
         background: #0052a3;
         transform: translateY(-1px);
         box-shadow: 0 4px 12px rgba(0, 102, 204, 0.3);
+    }}
+
+    .stButton > button[kind="secondary"]:hover,
+    button[data-testid="baseButton-secondaryFormSubmit"]:hover,
+    button[kind="secondaryFormSubmit"]:hover {{
+        background: #c0392b;
+        box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
     }}
 
     /* Data table styling */
