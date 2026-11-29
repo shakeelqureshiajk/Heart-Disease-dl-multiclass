@@ -5,7 +5,7 @@
 A clinical decision support system using ensemble ML and deep neural networks on 920 patients from 4 medical centers.
 
 **Virtual University of Pakistan - Final Year Project**  
-**Student:** Shakeel Ahmed (BC240221355) | **Supervisor:** Laraib Sana
+**Student:** Shakeel Ahmed | **Supervisor:** Laraib Sana
 
 ---
 
@@ -261,7 +261,6 @@ Detrano, R., et al. (1989). International application of a new probability algor
 ## Contact
 
 **Shakeel Ahmed**  
-Student ID: BC240221355  
 Virtual University of Pakistan
 
 **Email:**
